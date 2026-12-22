@@ -1,28 +1,15 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const UPLOAD_ALLOWED = [
-      "https://ghotimarket.com",
-      "https://www.ghotimarket.com",
-      "https://seller.ghotimarket.com",
-      "https://admin.ghotimarket.com",
-      "https://test.ghotimarket.com"
-    ];
-    const origin = request.headers.get("Origin");
-    const referer = request.headers.get("Referer") || "";
-    const isUploadAllowed = UPLOAD_ALLOWED.includes(origin);
 
     const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     };
-    if (isUploadAllowed) corsHeaders["Access-Control-Allow-Origin"] = origin;
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
     if (url.pathname === "/upload" && request.method === "POST") {
-      if (!isUploadAllowed) {
-        return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { "Content-Type": "application/json" } });
-      }
       const formData = await request.formData();
       const file = formData.get("file");
       if (!file) return new Response("No file", { status: 400 });
@@ -44,14 +31,12 @@ export default {
     const object = await env.IMAGES.get(key);
     if (!object) return new Response("Not Found", { status: 404 });
 
-    let allowOrigin = origin && UPLOAD_ALLOWED.includes(origin) ? origin : "*";
-
     return new Response(object.body, {
       headers: {
         "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
         "Content-Disposition": "inline",
         "Cache-Control": "public, max-age=31536000",
-        "Access-Control-Allow-Origin": allowOrigin,
+        "Access-Control-Allow-Origin": "*",
         "Vary": "Origin"
       }
     });
